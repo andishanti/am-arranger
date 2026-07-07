@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>AM Arranger</title>
+<style>
+  :root{
+    --bg:#fbfbfa;--panel:#fff;--line:#e6e6e3;--line2:#d2d2cd;
+    --tx:#1d1d1f;--tx2:#69696b;--tx3:#9b9b9d;
+    --acc:#2f6fed;--accbg:#eaf1fe;--acctx:#1a4fb3;--ok:#1d9e75;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--tx);font-family:-apple-system,Segoe UI,Roboto,sans-serif;font-size:13px;}
+  .wrap{display:flex;flex-direction:column;height:100vh;}
+  .hd{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid var(--line);}
+  .nm{font-size:15px;font-weight:600;} .stp{color:var(--tx2);}
+  .x{cursor:pointer;color:var(--tx2);font-size:18px;line-height:1;}
+  .bdy{flex:1;overflow:auto;padding:16px;}
+  .ft{display:flex;align-items:center;justify-content:space-between;padding:11px 16px;border-top:1px solid var(--line);}
+  label.f{display:block;color:var(--tx2);margin:0 0 5px;}
+  input[type=text],input[type=number],select{height:30px;border:1px solid var(--line2);border-radius:6px;padding:0 8px;font:inherit;background:#fff;color:var(--tx);}
+  select{cursor:pointer;}
+  button{height:30px;border:1px solid var(--line2);border-radius:6px;background:#fff;color:var(--tx);padding:0 12px;font:inherit;cursor:pointer;}
+  button:hover{background:#f3f3f1;} button.primary{background:var(--acc);color:#fff;border-color:var(--acc);} button.primary:hover{filter:brightness(.95);}
+  .ban{display:flex;gap:8px;align-items:flex-start;background:var(--accbg);color:var(--acctx);border-radius:6px;padding:9px 11px;margin:0 0 14px;line-height:1.4;}
+  .hint{position:relative;flex:none;}
+  .hintq{display:flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:50%;border:1px solid var(--acctx);color:var(--acctx);font-size:11px;font-weight:500;cursor:default;}
+  .hint .tip{display:none;position:absolute;right:0;top:22px;width:240px;background:var(--tx);color:#fff;font-size:12px;line-height:1.5;padding:9px 11px;border-radius:6px;z-index:1;}
+  .hint:hover .tip{display:block;}
+  .seg{display:inline-flex;border:1px solid var(--line2);border-radius:6px;overflow:hidden;}
+  .seg .opt{padding:6px 16px;font-weight:500;color:var(--tx2);cursor:pointer;user-select:none;background:#fff;} .seg .opt.on{background:var(--acc);color:#fff;} .seg .opt.dis{opacity:.4;cursor:not-allowed;}
+  .grid,.pgrid{display:flex;flex-wrap:wrap;gap:4px;margin:8px 0 12px;}
+  .tile{width:34px;height:28px;border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600;color:#fff;}
+  .ptile{width:34px;height:30px;border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600;color:#fff;cursor:pointer;}
+  .ptile.sel{outline:2px solid var(--tx);outline-offset:1px;}
+  .blklist{display:flex;flex-direction:column;gap:6px;margin:4px 0 8px;}
+  .brow{display:flex;align-items:center;gap:7px;}
+  .sw{width:20px;height:20px;border-radius:4px;flex:none;border:1px solid var(--line2);position:relative;overflow:hidden;cursor:pointer;} .sw input{position:absolute;inset:0;opacity:0;cursor:pointer;}
+  .brow input[type=text]{flex:1;} .brow select{width:56px;flex:none;}
+  .ic{cursor:pointer;font-size:16px;flex:none;width:18px;text-align:center;} .ic.del{color:var(--tx3);} .ic.del:hover{color:#c0392b;}
+  .grip{flex:none;cursor:grab;color:var(--tx3);font-size:15px;line-height:1;user-select:none;padding:0 1px;} .grip:hover{color:var(--tx);} .grip:active{cursor:grabbing;}
+  .brow{transition:opacity .12s;}
+  .lkbtn{flex:none;font-size:11px;font-weight:600;padding:3px 7px;border-radius:20px;border:1px solid var(--line2);background:#fff;color:var(--tx3);cursor:pointer;white-space:nowrap;}
+  .lkbtn.on{background:var(--accbg);border-color:var(--acc);color:var(--acctx);}
+  .note{color:var(--tx3);} .okk{color:var(--ok);} .warnn{color:#c0392b;}
+  .tsw{width:12px;height:12px;border-radius:3px;flex:none;border:1px solid var(--line2);background:#bbb;}
+  .chk{display:flex;align-items:center;gap:8px;color:var(--tx2);cursor:pointer;}
+  .listbox{border:1px solid var(--line);border-radius:6px;max-height:150px;overflow:auto;margin:0 0 8px;}
+  .exrow{display:flex;align-items:center;gap:9px;padding:7px 10px;border-bottom:1px solid var(--line);} .exrow:last-child{border-bottom:0;} .exrow.empty{color:var(--tx3);}
+  .exrow.grp{background:#f4f4f2;font-weight:600;} .exrow.child{padding-left:24px;} .grpic{color:var(--tx3);flex:none;}
+  .colhd{display:flex;gap:7px;color:var(--tx3);font-size:11.5px;}
+  .phead{display:flex;align-items:center;gap:9px;margin-bottom:10px;}
+  .prow{display:flex;align-items:center;justify-content:space-between;padding:8px 11px;border-radius:6px;margin:0 0 5px;border:1px solid var(--line);cursor:pointer;user-select:none;}
+  .prow.act{background:#e7f3da;border-color:#cfe6b0;} .prow.mut{background:#f6f6f4;}
+  .prow.nested{margin-left:18px;}
+  .ptag{font-size:12px;padding:2px 11px;border-radius:20px;cursor:pointer;} .prow.act .ptag{background:#97c459;color:#173404;} .prow.mut .ptag{background:#d8d8d2;color:#5f5e5a;}
+  .growp{display:flex;align-items:center;justify-content:space-between;padding:7px 11px;border-radius:6px;margin:6px 0 5px;background:#eef0f4;border:1px solid var(--line2);cursor:pointer;font-weight:600;}
+  .growp:hover{background:#e5e8ee;}
+  .growp .gtag{font-size:11px;font-weight:500;padding:2px 9px;border-radius:20px;background:#d8d8d2;color:#5f5e5a;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hd"><span class="nm">AM Arranger</span><span class="stp" id="ind">1 / 3</span><span class="x" id="xtop">&times;</span></div>
+  <div class="bdy">
+
+    <div data-step>
+      <div class="ban">
+        <span style="flex:1;">AM Arranger assumes your core loop starts at bar 1. Select its length below, duplicate the loop across the timeline until it covers your planned song length, then follow the wizard.</span>
+        <span class="hint"><span class="hintq">?</span><span class="tip">Easiest way to duplicate the whole loop: click the loop marker at the top of the arrangement (selects the loop range), then duplicate with Cmd+Shift+D (macOS) / Ctrl+Shift+D (Windows).</span></span>
+      </div>
+      <div style="display:flex;gap:18px;align-items:flex-end;margin-bottom:16px;">
+        <div><label class="f">Loop length (bars)</label><select id="loop"><option>4</option><option selected>8</option><option>16</option><option>32</option></select></div>
+        <div><label class="f">Sub-block</label><span class="seg" id="seg"><span class="opt on" data-v="8">8</span><span class="opt" data-v="4">4</span></span></div>
+      </div>
+      <label class="f"><b style="color:var(--tx);font-weight:600;">Exclude</b> tracks from the arrangement</label>
+      <div class="listbox" id="exlist"></div>
+      <button id="delEmpty"><span style="opacity:.7;">🗑</span> Delete empty tracks*</button>
+      <div class="note" style="margin-top:6px;">*Return tracks, groups, and excluded tracks are protected.</div>
+    </div>
+
+    <div data-step hidden>
+      <div style="display:flex;gap:8px;align-items:center;margin-bottom:8px;">
+        <label class="f" style="margin:0;">Preset</label>
+        <select id="preset" style="flex:1;"><option value="custom">Custom</option><optgroup id="userOpt" label="Your presets"></optgroup></select>
+        <button id="delPreset" title="Delete the selected user preset" style="padding:0 9px;">🗑</button>
+      </div>
+      <label class="chk" style="margin-bottom:6px;"><input type="checkbox" id="subt"> Show sub-block labels (A/B/C/D)</label>
+      <div class="grid" id="grid"></div>
+      <div style="display:flex;justify-content:space-between;align-items:center;"><label class="f" style="margin:0;">Blocks <span class="note" style="font-weight:400;">· the link icon connects blocks with the same name</span></label><button id="addb" style="height:26px;padding:0 9px;">+ Block</button></div>
+      <div class="colhd" style="margin:4px 0 2px;"><span style="width:20px;"></span><span style="flex:1;">Name</span><span style="width:56px;">Bars</span><span style="width:42px;"></span></div>
+      <div class="blklist" id="list"></div>
+      <div class="note warnn" id="lkmsg" style="margin:2px 0 4px;"></div>
+      <div class="note" id="dur"></div>
+      <label class="chk" style="margin-top:10px;"><input type="checkbox" id="ovCue" checked> Add arrangement markers as cue points <span class="note">(one named locator per block)</span></label>
+      <label class="chk" style="margin-top:6px;"><input type="checkbox" id="trimOv"> Trim to the length of the song structure <span class="warnn">(destructive)</span></label>
+      <div style="display:flex;align-items:center;gap:8px;margin-top:8px;">
+        <label class="chk" style="margin:0;white-space:nowrap;"><input type="checkbox" id="savePreset"> Save as preset</label>
+        <input type="text" id="presetName" placeholder="Preset name" style="flex:1;" disabled>
+      </div>
+    </div>
+
+    <div data-step hidden>
+      <div class="pgrid" id="pgrid"></div>
+      <div class="phead" id="phead"></div>
+      <div style="display:flex;gap:8px;margin-bottom:8px;"><button id="allOn" style="height:26px;padding:0 10px;">All active</button><button id="allOff" style="height:26px;padding:0 10px;">All muted</button><button id="copyPart" style="height:26px;padding:0 10px;">Copy</button><button id="pastePart" style="height:26px;padding:0 10px;" disabled>Paste</button></div>
+      <div id="ptracks"></div>
+      <div style="display:flex;justify-content:flex-end;margin-top:12px;"><button id="take">Apply and continue →</button></div>
+    </div>
+
+  </div>
+  <div class="ft"><button id="cancel">Cancel</button><div style="display:flex;gap:8px;"><button id="back">Back</button><button id="next" class="primary">Next</button></div></div>
+</div>
+<script>
+(function(){
+  function send(result){const m={method:"close_and_send",params:[result]};if(window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.live)window.webkit.messageHandlers.live.postMessage(m);else if(window.chrome&&window.chrome.webview)window.chrome.webview.postMessage(m);}
+  function finish(plan){send(JSON.stringify(plan));}
+  // Cancel applies nothing, but remembers the current structure (same as after Apply).
+  function cancel(){send(JSON.stringify({__action:'remember',plan:buildPlan()}));}
+
+  let SNAP;try{SNAP=__AM_ARRANGER_SNAPSHOT__;}catch(e){SNAP={tempo:128,saved:null,tracks:[
+    {id:0,name:'Drums',hasContent:false,color:null,isGroup:true,group:null},
+    {id:1,name:'Kick',hasContent:true,color:'#e0533d',isGroup:false,group:0},
+    {id:2,name:'Hats',hasContent:true,color:'#e0a33d',isGroup:false,group:0},
+    {id:3,name:'Bass',hasContent:true,color:'#3b82f6',isGroup:false,group:null},
+    {id:4,name:'Lead',hasContent:true,color:'#d9a441',isGroup:false,group:null},
+    {id:5,name:'FX',hasContent:false,color:null,isGroup:false,group:null}],
+    userPresets:[{name:'My Set',blocks:[{name:'Intro',color:'#3B82F6',bars:8,link:null},{name:'Drop',color:'#DC2626',bars:16,link:null}]}]};}
+  const TEMPO=SNAP.tempo||128;const SAVED=SNAP.saved||null;
+
+  const $=s=>document.querySelector(s);
+  const steps=[...document.querySelectorAll('[data-step]')];const labels=['Setup','Song structure','Define parts'];
+  const ind=$('#ind'),back=$('#back'),next=$('#next');let cur=0;
+  function r(){steps.forEach((s,i)=>s.hidden=i!==cur);ind.textContent=(cur+1)+' / 3 · '+labels[cur];back.style.visibility=cur?'visible':'hidden';next.textContent=cur===2?'Apply':'Next';if(cur===2)render3();}
+  next.onclick=()=>{if(cur===2){finish(buildPlan());return;}cur++;r();};
+  back.onclick=()=>{cur=Math.max(0,cur-1);r();};
+  $('#cancel').onclick=cancel;$('#xtop').onclick=cancel;
+  document.addEventListener('keydown',e=>{if(e.key==='Escape')cancel();});
+
+  // ---- Setup ----
+  let loop=8,sub=8;const excluded=new Set();
+  const loopSel=$('#loop'),seg=$('#seg');
+  function syncSeg(){[...seg.children].forEach(o=>{const v=+o.dataset.v;o.classList.toggle('dis',v>loop);o.classList.toggle('on',v===sub);});}
+  seg.querySelectorAll('.opt').forEach(o=>o.onclick=()=>{const v=+o.dataset.v;if(v>loop)return;sub=v;syncSeg();});
+  loopSel.onchange=()=>{loop=+loopSel.value;if(sub>loop)sub=loop;syncSeg();blocks.forEach(b=>b.b=Math.max(loop,Math.round(b.b/loop)*loop));buildList();render2();};
+  const exlist=$('#exlist');
+  function swatch(color){const s=document.createElement('span');s.className='tsw';if(color)s.style.background=color;return s;}
+  const byId={};SNAP.tracks.forEach(t=>byId[t.id]=t);
+  function ancestors(t){const a=[];let p=t.group;while(p!=null){a.push(p);p=byId[p]?byId[p].group:null;}return a;}
+  function descLeaves(gid){return SNAP.tracks.filter(t=>!t.isGroup&&ancestors(t).indexOf(gid)>=0);}
+  function buildExclude(){exlist.innerHTML='';SNAP.tracks.forEach(t=>{
+    const row=document.createElement('label');row.className='exrow'+(t.isGroup?' grp':'')+(t.group!=null?' child':'')+(!t.isGroup&&!t.hasContent?' empty':'');
+    const cb=document.createElement('input');cb.type='checkbox';
+    if(t.isGroup){const desc=descLeaves(t.id);cb.checked=desc.length>0&&desc.every(d=>excluded.has(d.id));cb.onchange=()=>{desc.forEach(d=>cb.checked?excluded.add(d.id):excluded.delete(d.id));buildExclude();};}
+    else{cb.checked=excluded.has(t.id);cb.onchange=()=>{cb.checked?excluded.add(t.id):excluded.delete(t.id);buildExclude();};}
+    row.appendChild(cb);
+    if(t.isGroup){const gi=document.createElement('span');gi.className='grpic';gi.textContent='▸';row.appendChild(gi);}else row.appendChild(swatch(t.color));
+    const sp=document.createElement('span');sp.textContent=t.name+(t.isGroup?' (group)':(t.hasContent?'':' (empty)'));row.appendChild(sp);
+    exlist.appendChild(row);});}
+  $('#delEmpty').onclick=()=>{send(JSON.stringify({__action:'deleteEmpty',excluded:[...excluded]}));};
+
+  // ---- Song structure ----
+  // "Custom" starts as an empty scratch structure — genre presets (Club track, Radio
+  // edit, etc.) live entirely in `userPresets` (seeded by the host on first run, see
+  // extension.ts BUILTIN_PRESETS), so they're regular, user-deletable presets and don't
+  // need a hardcoded starting point here too.
+  let gseq=0,blocks=[],customBlocks=blocks;
+  const grid=$('#grid'),list=$('#list'),dur=$('#dur'),lkmsg=$('#lkmsg'),subt=$('#subt'),preset=$('#preset'),addb=$('#addb');
+  function propagate(bl){if(bl.g==null)return;blocks.forEach(b=>{if(b.g===bl.g){b.n=bl.n;b.c=bl.c;b.b=bl.b;}});}
+  function render2(){grid.innerHTML='';blocks.forEach(bl=>{const n=Math.max(1,Math.round(bl.b/sub));for(let i=0;i<n;i++){const d=document.createElement('div');d.className='tile';d.style.background=bl.c;d.title=bl.n;d.textContent=subt.checked?(n>1?String.fromCharCode(65+i):'•'):'';grid.appendChild(d);}});
+    const total=blocks.reduce((s,b)=>s+b.b,0);const secs=Math.round(total*4*60/TEMPO);const mm=Math.floor(secs/60),ss=('0'+(secs%60)).slice(-2);
+    dur.innerHTML='Duration = <b>'+total+' bars</b> ≈ '+mm+':'+ss+' min';}
+  const LINKSVG='<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;"><path d="M9.5 14.5l5-5"/><path d="M10.5 6.5l1-1a3.7 3.7 0 0 1 5.2 5.2l-1.6 1.6"/><path d="M13.5 17.5l-1 1a3.7 3.7 0 0 1-5.2-5.2l1.6-1.6"/></svg>';
+  function setMsg(m){lkmsg.textContent=m||'';}
+  function countLinked(g){return blocks.filter(b=>b.g===g).length;}
+  let dragIdx=null;
+  function clearMarks(){[...list.children].forEach(r=>{r.style.borderTop='';r.style.borderBottom='';r.dataset.after='';});}
+  function buildList(){list.innerHTML='';blocks.forEach((bl,idx)=>{const row=document.createElement('div');row.className='brow';row.dataset.idx=idx;
+    const grip=document.createElement('span');grip.className='grip';grip.textContent='⠿';grip.title='Drag to reorder';grip.setAttribute('draggable','true');
+    grip.ondragstart=e=>{dragIdx=idx;row.style.opacity='.4';e.dataTransfer.effectAllowed='move';};
+    grip.ondragend=()=>{dragIdx=null;row.style.opacity='1';clearMarks();};
+    const sw=document.createElement('span');sw.className='sw';sw.style.background=bl.c;const ci=document.createElement('input');ci.type='color';ci.value=bl.c;ci.oninput=()=>{bl.c=ci.value;sw.style.background=ci.value;propagate(bl);buildList();render2();};sw.appendChild(ci);
+    const nm=document.createElement('input');nm.type='text';nm.value=bl.n;nm.placeholder='Block name';nm.onfocus=()=>nm.select();nm.oninput=()=>{bl.n=nm.value;};nm.onchange=()=>{propagate(bl);buildList();render2();};
+    const sel=document.createElement('select');for(let k=1;k<=6;k++){const v=k*loop;const o=document.createElement('option');o.value=v;o.textContent=v;if(v===bl.b)o.selected=true;sel.appendChild(o);}sel.onchange=()=>{bl.b=+sel.value;propagate(bl);buildList();render2();};
+    const lk=document.createElement('span');lk.className='lkbtn'+(bl.g!=null?' on':'');lk.innerHTML=LINKSVG+(bl.g!=null?(' '+countLinked(bl.g)):'');lk.title=bl.g!=null?'Linked with '+countLinked(bl.g)+' blocks – click to unlink':'Link blocks with the same name';
+    lk.onclick=()=>{if(bl.g!=null){const g=bl.g;blocks.forEach(b=>{if(b.g===g)b.g=null;});setMsg('');}else{const nm0=bl.n.trim();const same=blocks.filter(b=>b.n.trim()===nm0&&nm0!=='');if(same.length<2){setMsg('To link, create two blocks named "'+bl.n+'".');return;}const g=++gseq;same.forEach(b=>{b.g=g;b.c=bl.c;b.b=bl.b;});setMsg('"'+nm0+'" linked ('+same.length+'×) – shared part selection in step 3.');}buildList();render2();};
+    const x=document.createElement('span');x.className='ic del';x.textContent='×';x.title='Delete block';x.onclick=()=>{blocks.splice(idx,1);buildList();render2();};
+    row.ondragover=e=>{e.preventDefault();if(dragIdx===null||dragIdx===idx)return;clearMarks();const rc=row.getBoundingClientRect();const after=(e.clientY-rc.top)>rc.height/2;row.style[after?'borderBottom':'borderTop']='2px solid var(--acc)';row.dataset.after=after?'1':'0';};
+    row.ondrop=e=>{e.preventDefault();if(dragIdx===null||dragIdx===idx)return;let to=idx+(row.dataset.after==='1'?1:0);const item=blocks.splice(dragIdx,1)[0];if(dragIdx<to)to--;blocks.splice(to,0,item);dragIdx=null;buildList();render2();};
+    row.appendChild(grip);row.appendChild(sw);row.appendChild(nm);row.appendChild(sel);row.appendChild(lk);row.appendChild(x);list.appendChild(row);});}
+  // ---- User presets ----
+  const userOpt=$('#userOpt'),delPreset=$('#delPreset'),savePreset=$('#savePreset'),presetName=$('#presetName');
+  let USERP=(SNAP.userPresets||[]).slice();const deletedNames=new Set();
+  function buildUserOptions(){userOpt.innerHTML='';userOpt.style.display=USERP.length?'':'none';USERP.forEach(up=>{const o=document.createElement('option');o.value='user:'+up.name;o.textContent=up.name;userOpt.appendChild(o);});}
+  function snapBars(){blocks.forEach(b=>b.b=Math.max(loop,Math.round(b.b/loop)*loop));}
+  function updateDelBtn(){delPreset.disabled=preset.value.indexOf('user:')!==0;delPreset.style.opacity=delPreset.disabled?'.4':'1';}
+  function selectPreset(v){
+    if(v==='custom'){blocks=customBlocks;}
+    else{const up=USERP.find(p=>('user:'+p.name)===v);if(up){blocks=up.blocks.map(b=>({n:b.name,c:b.color,b:b.bars,g:b.link}));gseq=up.blocks.reduce((m,b)=>Math.max(m,b.link!=null?b.link:0),0);snapBars();}}
+    buildList();render2();updateDelBtn();}
+  preset.onchange=()=>selectPreset(preset.value);
+  delPreset.onclick=()=>{const v=preset.value;if(v.indexOf('user:')!==0)return;const name=v.slice(5);deletedNames.add(name);USERP=USERP.filter(p=>p.name!==name);buildUserOptions();preset.value='custom';selectPreset('custom');};
+  savePreset.onchange=()=>{presetName.disabled=!savePreset.checked;if(savePreset.checked){if(!presetName.value&&preset.value.indexOf('user:')===0)presetName.value=preset.value.slice(5);presetName.focus();}};
+  addb.onclick=()=>{blocks.push({n:'New block',c:'#64748B',b:loop,g:null});buildList();render2();};
+  subt.onchange=render2;
+
+  // ---- Parts ----
+  let curPart=0;const tstate={};let lastClickedId=null,clipboard=null;
+  const IS_MAC=SNAP.isMac!==false;const MODLABEL=IS_MAC?'Cmd':'Ctrl';
+  const pgrid=$('#pgrid'),phead=$('#phead'),ptracks=$('#ptracks');
+  const copyBtn=$('#copyPart'),pasteBtn=$('#pastePart');
+  copyBtn.title='Copy this part\'s selection ('+MODLABEL+'+C)';
+  pasteBtn.title='Paste the copied selection ('+MODLABEL+'+V)';
+  function relevant(){return SNAP.tracks.filter(t=>t.hasContent&&!t.isGroup&&!excluded.has(t.id));}
+  function parts(){const a=[];blocks.forEach((bl,bi)=>{const n=Math.max(1,Math.round(bl.b/sub));for(let i=0;i<n;i++){const L=n>1?String.fromCharCode(65+i):'';a.push({name:bl.n+(L?' '+L:''),color:bl.c,letter:L||'•',linked:bl.g!=null,key:(bl.g!=null?'g'+bl.g:'b'+bi)+'_'+i});}});return a;}
+  // A group itself has no active/muted state — it's a shortcut to toggle its child
+  // tracks together. Clicking it sets all children to active, unless all are already
+  // active, in which case it mutes them all (like a tri-state "select all" checkbox).
+  function toggleGroup(key,gid){const rel=relevant().filter(t=>t.group===gid);if(!tstate[key])tstate[key]={};const allActive=rel.every(t=>tstate[key][t.id]!==false);rel.forEach(t=>tstate[key][t.id]=!allActive);render3();}
+  function render3(){const rel=relevant();const P=parts();if(curPart>=P.length)curPart=0;
+    pgrid.innerHTML='';P.forEach((p,i)=>{const d=document.createElement('div');d.className='ptile'+(i===curPart?' sel':'');d.style.background=p.color;d.textContent=p.letter;d.title=p.name+(p.linked?' (linked)':'');d.onclick=()=>{curPart=i;render3();};pgrid.appendChild(d);});
+    const p=P[curPart]||{name:'—',color:'#888',key:'x'};
+    phead.innerHTML='<span style="width:16px;height:16px;border-radius:4px;background:'+p.color+';flex:none;"></span><span style="font-size:15px;font-weight:600;">'+p.name+'</span>'+(p.linked?'<span style="color:var(--acc);display:inline-flex;align-items:center;" title="linked">'+LINKSVG+'</span>':'')+'<span class="note" style="margin-left:auto;">Part '+(curPart+1)+' / '+P.length+'</span>';
+    if(!tstate[p.key]){tstate[p.key]={};rel.forEach(t=>tstate[p.key][t.id]=true);}
+    ptracks.innerHTML='';if(rel.length===0){ptracks.innerHTML='<div class="note">No relevant tracks (all empty or excluded).</div>';return;}
+    let lastGroup;
+    rel.forEach(t=>{
+      if(t.group!==lastGroup){
+        lastGroup=t.group;
+        if(t.group!=null){
+          const g=byId[t.group];
+          const children=rel.filter(x=>x.group===t.group);
+          const activeN=children.filter(c=>tstate[p.key][c.id]!==false).length;
+          const grow=document.createElement('div');grow.className='growp';
+          const left=document.createElement('span');left.textContent=(g?g.name:'Group');
+          const gtag=document.createElement('span');gtag.className='gtag';gtag.textContent=activeN+' / '+children.length+' active';
+          grow.title='Toggle all tracks in this group';
+          grow.appendChild(left);grow.appendChild(gtag);
+          grow.onclick=()=>toggleGroup(p.key,t.group);
+          ptracks.appendChild(grow);
+        }
+      }
+      const a=tstate[p.key][t.id]!==false;const row=document.createElement('div');row.className='prow '+(a?'act':'mut')+(t.group!=null?' nested':'');const left=document.createElement('span');left.style.cssText='display:flex;align-items:center;gap:8px;';left.appendChild(swatch(t.color));const nm=document.createElement('span');nm.textContent=t.name;left.appendChild(nm);const tag=document.createElement('span');tag.className='ptag';tag.textContent=a?'active':'muted';row.appendChild(left);row.appendChild(tag);
+      row.onclick=e=>trackClick(e,p,t,rel);ptracks.appendChild(row);
+    });}
+  // Click toggles one track. Shift-click toggles every track between the last-clicked one
+  // and this one to the same new state — standard file-manager range-select.
+  function trackClick(e,p,t,rel){
+    const target=!(tstate[p.key][t.id]!==false);
+    if(e.shiftKey&&lastClickedId!=null){
+      const ids=rel.map(x=>x.id);const i1=ids.indexOf(lastClickedId),i2=ids.indexOf(t.id);
+      if(i1>=0&&i2>=0){const lo=Math.min(i1,i2),hi=Math.max(i1,i2);for(let k=lo;k<=hi;k++)tstate[p.key][ids[k]]=target;}
+      else tstate[p.key][t.id]=target;
+    } else tstate[p.key][t.id]=target;
+    lastClickedId=t.id;render3();
+  }
+  function setAll(v){const p=parts()[curPart];if(!p)return;if(!tstate[p.key])tstate[p.key]={};relevant().forEach(t=>tstate[p.key][t.id]=v);render3();}
+  $('#allOn').onclick=()=>setAll(true);$('#allOff').onclick=()=>setAll(false);
+
+  // Copy/paste a part's active/muted selection onto any other part (not just the next
+  // one — that's what "Apply and continue" below already does). Available via the
+  // buttons and Cmd/Ctrl+C / Cmd/Ctrl+V while step 3 is open and no text field has focus.
+  function copyPart(){const p=parts()[curPart];if(!p||!tstate[p.key])return;clipboard={...tstate[p.key]};pasteBtn.disabled=false;}
+  function pastePart(){const p=parts()[curPart];if(!p||!clipboard)return;tstate[p.key]={...clipboard};render3();}
+  copyBtn.onclick=copyPart;pasteBtn.onclick=pastePart;
+  function isTyping(){const a=document.activeElement;return a&&(a.tagName==='INPUT'||a.tagName==='TEXTAREA'||a.tagName==='SELECT');}
+  document.addEventListener('keydown',e=>{
+    if(cur!==2||isTyping())return;
+    const mod=IS_MAC?e.metaKey:e.ctrlKey;if(!mod)return;
+    const key=e.key.toLowerCase();
+    if(key==='a'){e.preventDefault();setAll(true);}
+    else if(key==='c'){e.preventDefault();copyPart();}
+    else if(key==='v'){e.preventDefault();pastePart();}
+  });
+  $('#take').onclick=()=>{const P=parts();const nextI=Math.min(curPart+1,P.length-1);const ck=P[curPart].key,nk=P[nextI].key;if(!tstate[nk])tstate[nk]={};relevant().forEach(t=>tstate[nk][t.id]=tstate[ck][t.id]!==false);curPart=nextI;render3();$('.bdy').scrollTop=0;};
+
+  function buildPlan(){const P=parts();const seen={};const pp=[];P.forEach(p=>{if(seen[p.key])return;seen[p.key]=1;pp.push({key:p.key,name:p.name,active:relevant().filter(t=>!tstate[p.key]||tstate[p.key][t.id]!==false).map(t=>t.id)});});
+    const sp=(savePreset.checked&&presetName.value.trim())?presetName.value.trim():undefined;
+    const selPreset=preset.value.indexOf('user:')===0?preset.value.slice(5):null;
+    return{loopBars:loop,subBars:sub,excluded:[...excluded],blocks:blocks.map(b=>({name:b.n,color:b.c,bars:b.b,link:b.g})),parts:pp,cuePoints:$('#ovCue').checked,trimOverflow:$('#trimOv').checked,savePresetName:sp,deletePresets:[...deletedNames],selectedPreset:selPreset};}
+
+  // ---- Pre-fill from the last applied plan (persistence) ----
+  // If a named preset was selected (not "Custom") when the plan was saved, remember that
+  // instead of collapsing it into "Custom" — otherwise reopening the wizard after picking
+  // a preset and cancelling made it look like an edited custom structure that happened to
+  // match, rather than showing the actual preset is still active.
+  if(SAVED){
+    loop=SAVED.loopBars;loopSel.value=String(loop);
+    sub=SAVED.subBars;
+    (SAVED.excluded||[]).forEach(id=>excluded.add(id));
+    const matchedPreset=SAVED.selectedPreset?USERP.find(p=>p.name===SAVED.selectedPreset):null;
+    if(matchedPreset){
+      blocks=matchedPreset.blocks.map(b=>({n:b.name,c:b.color,b:b.bars,g:b.link}));
+      gseq=matchedPreset.blocks.reduce((m,b)=>Math.max(m,b.link!=null?b.link:0),0);
+      // customBlocks is left untouched (still empty) — the "Custom" scratch pad was never
+      // actually edited this time.
+    } else if(SAVED.blocks&&SAVED.blocks.length){
+      // Either "Custom" was active, or the saved preset has since been deleted — either
+      // way, fall back to remembering the blocks as the custom scratch structure.
+      blocks=SAVED.blocks.map(b=>({n:b.name,c:b.color,b:b.bars,g:b.link}));customBlocks=blocks;
+      gseq=SAVED.blocks.reduce((m,b)=>Math.max(m,b.link!=null?b.link:0),0);
+    }
+    if(SAVED.cuePoints===false)$('#ovCue').checked=false;
+    if(SAVED.trimOverflow)$('#trimOv').checked=true;
+    const rel=relevant();
+    (SAVED.parts||[]).forEach(p=>{const act=new Set(p.active);tstate[p.key]={};rel.forEach(t=>tstate[p.key][t.id]=act.has(t.id));});
+  }
+
+  syncSeg();buildExclude();buildUserOptions();buildList();render2();updateDelBtn();
+  // Reflect the restored preset selection in the dropdown — done after buildUserOptions()
+  // so the matching <option> already exists.
+  if(SAVED&&SAVED.selectedPreset&&USERP.some(p=>p.name===SAVED.selectedPreset)){
+    preset.value='user:'+SAVED.selectedPreset;updateDelBtn();
+  }
+  r();
+})();
+</script>
+</body>
+</html>
